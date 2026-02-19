@@ -1,0 +1,850 @@
+// Galaxy Code — frontend client
+// Uses secure backend proxy at /api/generate — NO API key here
+
+// ─────────────────────────────────────────
+//  Language config
+// ─────────────────────────────────────────
+const langs = [
+  'Python','JavaScript','TypeScript','Java','Go',
+  'C++','C','C#','Rust','HTML','CSS',
+  'PHP','Ruby','Swift','Kotlin','Dart',
+  'R','MATLAB','Scala','Perl','Haskell',
+  'Lua','Shell/Bash','SQL','GraphQL','Solidity','Assembly'
+];
+
+const prismMap = {
+  Python:       'python',
+  JavaScript:   'javascript',
+  TypeScript:   'typescript',
+  Java:         'java',
+  Go:           'go',
+  'C++':        'cpp',
+  C:            'c',
+  'C#':         'csharp',
+  Rust:         'rust',
+  HTML:         'markup',
+  CSS:          'css',
+  PHP:          'php',
+  Ruby:         'ruby',
+  Swift:        'swift',
+  Kotlin:       'kotlin',
+  Dart:         'dart',
+  R:            'r',
+  MATLAB:       'matlab',
+  Scala:        'scala',
+  Perl:         'perl',
+  Haskell:      'haskell',
+  Lua:          'lua',
+  'Shell/Bash': 'bash',
+  SQL:          'sql',
+  GraphQL:      'graphql',
+  Solidity:     'solidity',
+  Assembly:     'none'
+};
+
+// File extension map for downloads
+const extMap = {
+  Python:'py', JavaScript:'js', TypeScript:'ts', Java:'java',
+  Go:'go', 'C++':'cpp', C:'c', 'C#':'cs', Rust:'rs',
+  HTML:'html', CSS:'css', PHP:'php', Ruby:'rb', Swift:'swift',
+  Kotlin:'kt', Dart:'dart', R:'r', MATLAB:'m', Scala:'scala',
+  Perl:'pl', Haskell:'hs', Lua:'lua', 'Shell/Bash':'sh',
+  SQL:'sql', GraphQL:'graphql', Solidity:'sol', Assembly:'asm'
+};
+
+// ─────────────────────────────────────────
+//  DOM refs
+// ─────────────────────────────────────────
+const searchInput    = document.getElementById('searchInput');
+const generateBtn    = document.getElementById('generateBtn');
+const langChips      = document.getElementById('langChips');
+const resultSection  = document.getElementById('resultSection');
+const loadingShimmer = document.getElementById('loadingShimmer');
+const codeOutput     = document.getElementById('codeOutput');
+const outputLang     = document.getElementById('outputLang');
+const copyBtn        = document.getElementById('copyBtn');
+const downloadBtn    = document.getElementById('downloadBtn');
+const mindSharpenBtn = document.getElementById('mindSharpenBtn');
+const mindTip        = document.getElementById('mindTip');
+const applyTip       = document.getElementById('applyTip');
+
+let selectedLang = 'Python';
+
+// ─────────────────────────────────────────
+//  Dragon class
+// ─────────────────────────────────────────
+class Dragon {
+  constructor() {
+    this.el      = document.getElementById('dragon');
+    this.bubble  = document.getElementById('dragon-bubble');
+    this.container = document.getElementById('dragon-container');
+    this.x       = 120;
+    this.y       = window.innerHeight - 140;
+    this.targetX = this.x;
+    this.targetY = this.y;
+    this.size    = 64;
+    this.facingLeft = false;
+    this.roamTimer  = null;
+    this.speakTimer = null;
+    this.isPetting  = false;
+    this.isCelebrating = false;
+
+    this.messages = [
+      'Generating code! 🔥',
+      'I love Python! 🐍',
+      'Hello coder! 👋',
+      'Rawr means hello! 🐉',
+      'Write more code! 💻',
+      'You\'re awesome! ⭐',
+      'Debug mode: ON 🔍',
+      'Galaxy Code rocks! 🚀',
+      'Keep coding! 🎯',
+      'Almost there! ✨'
+    ];
+
+    this._place();
+    this.el.addEventListener('click', () => this.onPet());
+    this.roam();
+    this._scheduleSpeak();
+  }
+
+  _place() {
+    this.container.style.left = this.x + 'px';
+    this.container.style.top  = this.y + 'px';
+  }
+
+  _getPanelRect() {
+    const panel = document.querySelector('.panel');
+    if (!panel) return null;
+    return panel.getBoundingClientRect();
+  }
+
+  _clampToBounds(x, y) {
+    const margin = 20;
+    const maxX = window.innerWidth  - this.size - margin;
+    const maxY = window.innerHeight - this.size - margin;
+    return {
+      x: Math.max(margin, Math.min(x, maxX)),
+      y: Math.max(margin, Math.min(y, maxY))
+    };
+  }
+
+  _overlapsPanel(x, y) {
+    const rect = this._getPanelRect();
+    if (!rect) return false;
+    const pad = 20;
+    return (
+      x + this.size > rect.left - pad &&
+      x < rect.right  + pad &&
+      y + this.size > rect.top  - pad &&
+      y < rect.bottom + pad
+    );
+  }
+
+  _randomTarget() {
+    const attempts = 20;
+    for (let i = 0; i < attempts; i++) {
+      const x = Math.random() * (window.innerWidth  - this.size - 40) + 20;
+      const y = Math.random() * (window.innerHeight - this.size - 40) + 20;
+      if (!this._overlapsPanel(x, y)) return this._clampToBounds(x, y);
+    }
+    // Fallback: pick a corner area
+    const corners = [
+      { x: 40, y: 40 },
+      { x: window.innerWidth - 120, y: 40 },
+      { x: 40, y: window.innerHeight - 120 },
+      { x: window.innerWidth - 120, y: window.innerHeight - 120 }
+    ];
+    return corners[Math.floor(Math.random() * corners.length)];
+  }
+
+  roam() {
+    const target = this._randomTarget();
+    const dx = target.x - this.x;
+
+    this.targetX = target.x;
+    this.targetY = target.y;
+
+    // Flip sprite based on horizontal direction
+    this.facingLeft = dx < 0;
+    this.el.style.transform = this.facingLeft ? 'scaleX(-1)' : 'scaleX(1)';
+
+    this.container.style.left = this.targetX + 'px';
+    this.container.style.top  = this.targetY + 'px';
+    this.x = this.targetX;
+    this.y = this.targetY;
+
+    const delay = 3000 + Math.random() * 2500;
+    this.roamTimer = setTimeout(() => this.roam(), delay);
+  }
+
+  speak(msg) {
+    const text = msg || this.messages[Math.floor(Math.random() * this.messages.length)];
+    this.bubble.textContent = text;
+    this.bubble.classList.remove('hidden');
+    this.bubble.classList.add('visible');
+    clearTimeout(this._bubbleHide);
+    this._bubbleHide = setTimeout(() => {
+      this.bubble.classList.remove('visible');
+      setTimeout(() => this.bubble.classList.add('hidden'), 300);
+    }, 2000);
+  }
+
+  _scheduleSpeak() {
+    const delay = 8000 + Math.random() * 4000;
+    this.speakTimer = setTimeout(() => {
+      this.speak();
+      this._scheduleSpeak();
+    }, delay);
+  }
+
+  celebrate() {
+    if (this.isCelebrating) return;
+    this.isCelebrating = true;
+    this.el.classList.add('dragon-celebrate');
+    this.speak('Code generated! 🎉');
+    setTimeout(() => {
+      this.el.classList.remove('dragon-celebrate');
+      this.isCelebrating = false;
+    }, 1000);
+  }
+
+  onPet() {
+    if (this.isPetting) return;
+    this.isPetting = true;
+    this.el.classList.add('dragon-wiggle');
+    this.speak('Purr~~ 💜');
+    this._spawnHearts();
+    setTimeout(() => {
+      this.el.classList.remove('dragon-wiggle');
+      this.isPetting = false;
+    }, 600);
+  }
+
+  _spawnHearts() {
+    const count = 6;
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => {
+        const heart = document.createElement('div');
+        heart.className = 'heart-particle';
+        heart.textContent = ['❤️','💜','💙','💚','💛'][Math.floor(Math.random() * 5)];
+        const ox = (Math.random() - 0.5) * 50;
+        heart.style.left = (this.x + this.size / 2 + ox) + 'px';
+        heart.style.top  = (this.y - 10) + 'px';
+        document.body.appendChild(heart);
+        setTimeout(() => heart.remove(), 1200);
+      }, i * 80);
+    }
+  }
+}
+
+// ─────────────────────────────────────────
+//  UI helpers
+// ─────────────────────────────────────────
+function initUI() {
+  langs.forEach(l => {
+    const btn = document.createElement('button');
+    btn.className = 'lang-btn';
+    btn.textContent = l;
+    btn.dataset.lang = l;
+    btn.addEventListener('click', () => selectLang(l));
+    langChips.appendChild(btn);
+  });
+  selectLang(selectedLang);
+}
+
+function selectLang(l) {
+  selectedLang = l;
+  outputLang.textContent = l;
+  document.querySelectorAll('.lang-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.lang === l)
+  );
+}
+
+function showLoading(on) {
+  if (on) {
+    loadingShimmer.classList.remove('hidden');
+    resultSection.classList.add('loading-state');
+  } else {
+    loadingShimmer.classList.add('hidden');
+    resultSection.classList.remove('loading-state');
+  }
+}
+
+function cleanBackticks(s) {
+  if (!s) return '';
+  return s
+    .replace(/^```[\w]*\n?/gm, '')
+    .replace(/```$/gm, '')
+    .replace(/`/g, '')
+    .trim();
+}
+
+// ─────────────────────────────────────────
+//  Demo snippets
+// ─────────────────────────────────────────
+function demoSnippet(lang) {
+  switch (lang) {
+    case 'Python':
+      return `# Binary search in Python
+def binary_search(arr: list, target: int) -> int:
+    lo, hi = 0, len(arr) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+
+# Usage example:
+# result = binary_search([1, 3, 5, 7, 9], 5)  # returns 2`;
+
+    case 'JavaScript':
+      return `// Binary search in JavaScript
+function binarySearch(arr, target) {
+  let lo = 0, hi = arr.length - 1;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (arr[mid] === target) return mid;
+    if (arr[mid] < target) lo = mid + 1; else hi = mid - 1;
+  }
+  return -1;
+}
+
+// Usage: binarySearch([1, 3, 5, 7, 9], 5); // 2`;
+
+    case 'TypeScript':
+      return `// Binary search in TypeScript
+function binarySearch(arr: number[], target: number): number {
+  let lo = 0, hi = arr.length - 1;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (arr[mid] === target) return mid;
+    if (arr[mid] < target) lo = mid + 1; else hi = mid - 1;
+  }
+  return -1;
+}
+
+// Usage: binarySearch([1, 3, 5, 7, 9], 5); // 2`;
+
+    case 'Java':
+      return `// Binary search in Java
+public class BinarySearch {
+    public static int binarySearch(int[] arr, int target) {
+        int lo = 0, hi = arr.length - 1;
+        while (lo <= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (arr[mid] == target) return mid;
+            if (arr[mid] < target) lo = mid + 1; else hi = mid - 1;
+        }
+        return -1;
+    }
+
+    // Usage: binarySearch(new int[]{1, 3, 5, 7, 9}, 5); // 2
+}`;
+
+    case 'Go':
+      return `// Binary search in Go
+package main
+
+func binarySearch(arr []int, target int) int {
+    lo, hi := 0, len(arr)-1
+    for lo <= hi {
+        mid := lo + (hi-lo)/2
+        if arr[mid] == target {
+            return mid
+        } else if arr[mid] < target {
+            lo = mid + 1
+        } else {
+            hi = mid - 1
+        }
+    }
+    return -1
+}
+
+// Usage: binarySearch([]int{1, 3, 5, 7, 9}, 5) // 2`;
+
+    case 'C++':
+      return `// Binary search in C++
+#include <vector>
+#include <iostream>
+
+int binarySearch(const std::vector<int>& arr, int target) {
+    int lo = 0, hi = static_cast<int>(arr.size()) - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (arr[mid] == target) return mid;
+        if (arr[mid] < target) lo = mid + 1; else hi = mid - 1;
+    }
+    return -1;
+}
+
+// Usage: binarySearch({1, 3, 5, 7, 9}, 5); // 2`;
+
+    case 'C':
+      return `/* Binary search in C */
+#include <stdio.h>
+
+int binarySearch(int arr[], int n, int target) {
+    int lo = 0, hi = n - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (arr[mid] == target) return mid;
+        if (arr[mid] < target) lo = mid + 1; else hi = mid - 1;
+    }
+    return -1;
+}
+
+/* Usage:
+   int arr[] = {1, 3, 5, 7, 9};
+   int idx = binarySearch(arr, 5, 5); // 2
+*/`;
+
+    case 'C#':
+      return `// Binary search in C#
+using System;
+
+public class BinarySearch {
+    public static int Search(int[] arr, int target) {
+        int lo = 0, hi = arr.Length - 1;
+        while (lo <= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (arr[mid] == target) return mid;
+            if (arr[mid] < target) lo = mid + 1; else hi = mid - 1;
+        }
+        return -1;
+    }
+
+    // Usage: Search(new int[]{1, 3, 5, 7, 9}, 5); // 2
+}`;
+
+    case 'Rust':
+      return `// Binary search in Rust
+fn binary_search(arr: &[i32], target: i32) -> Option<usize> {
+    let mut lo = 0usize;
+    let mut hi = arr.len();
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        match arr[mid].cmp(&target) {
+            std::cmp::Ordering::Equal   => return Some(mid),
+            std::cmp::Ordering::Less    => lo = mid + 1,
+            std::cmp::Ordering::Greater => hi = mid,
+        }
+    }
+    None
+}
+
+// Usage: binary_search(&[1, 3, 5, 7, 9], 5); // Some(2)`;
+
+    case 'HTML':
+      return `<!-- Responsive Card Component -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Card Component</title>
+  <style>
+    .card {
+      max-width: 360px;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+      font-family: system-ui, sans-serif;
+      background: #fff;
+    }
+    .card img { width: 100%; display: block; height: 200px; object-fit: cover; }
+    .card-body { padding: 20px; }
+    .card-title { margin: 0 0 8px; font-size: 1.25rem; color: #111; }
+    .card-text  { color: #666; margin: 0 0 16px; line-height: 1.5; }
+    .card-btn {
+      display: inline-block; padding: 10px 22px;
+      background: linear-gradient(90deg, #00f0e0, #7c3aed);
+      color: #fff; border-radius: 10px;
+      text-decoration: none; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img src="https://picsum.photos/360/200" alt="Card image" />
+    <div class="card-body">
+      <h2 class="card-title">Card Title</h2>
+      <p class="card-text">A clean, responsive card component ready to drop into any project.</p>
+      <a href="#" class="card-btn">Learn More</a>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    case 'CSS':
+      return `/* Glowing Button — Galaxy Theme */
+.glow-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 28px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #00f0e0, #7c3aed);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 0 20px rgba(0,240,224,0.4),
+              0 0 40px rgba(124,58,237,0.25);
+}
+
+.glow-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.4s;
+}
+
+.glow-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0 32px rgba(0,240,224,0.6),
+              0 0 64px rgba(124,58,237,0.4);
+}
+
+.glow-btn:hover::after { transform: translateX(100%); }
+.glow-btn:active { transform: translateY(0); }`;
+
+    case 'PHP':
+      return `<?php
+// Binary search in PHP
+function binarySearch(array $arr, int $target): int {
+    $lo = 0;
+    $hi = count($arr) - 1;
+    while ($lo <= $hi) {
+        $mid = intdiv($lo + $hi, 2);
+        if ($arr[$mid] === $target) return $mid;
+        if ($arr[$mid] < $target) $lo = $mid + 1;
+        else $hi = $mid - 1;
+    }
+    return -1;
+}
+
+// Usage:
+$arr = [1, 3, 5, 7, 9];
+echo binarySearch($arr, 5); // 2
+?>`;
+
+    case 'Ruby':
+      return `# Binary search in Ruby
+def binary_search(arr, target)
+  lo = 0
+  hi = arr.length - 1
+  while lo <= hi
+    mid = lo + (hi - lo) / 2
+    return mid if arr[mid] == target
+    if arr[mid] < target
+      lo = mid + 1
+    else
+      hi = mid - 1
+    end
+  end
+  -1
+end
+
+# Usage: binary_search([1, 3, 5, 7, 9], 5) # => 2`;
+
+    case 'Swift':
+      return `// Binary search in Swift
+func binarySearch<T: Comparable>(_ arr: [T], target: T) -> Int? {
+    var lo = 0
+    var hi = arr.count - 1
+    while lo <= hi {
+        let mid = lo + (hi - lo) / 2
+        if arr[mid] == target { return mid }
+        if arr[mid] < target  { lo = mid + 1 }
+        else                  { hi = mid - 1 }
+    }
+    return nil
+}
+
+// Usage: binarySearch([1, 3, 5, 7, 9], target: 5) // Optional(2)`;
+
+    case 'Kotlin':
+      return `// Binary search in Kotlin
+fun binarySearch(arr: IntArray, target: Int): Int {
+    var lo = 0
+    var hi = arr.size - 1
+    while (lo <= hi) {
+        val mid = lo + (hi - lo) / 2
+        when {
+            arr[mid] == target -> return mid
+            arr[mid] < target  -> lo = mid + 1
+            else               -> hi = mid - 1
+        }
+    }
+    return -1
+}
+
+// Usage: binarySearch(intArrayOf(1, 3, 5, 7, 9), 5) // 2`;
+
+    case 'Dart':
+      return `// Binary search in Dart
+int binarySearch(List<int> arr, int target) {
+  int lo = 0, hi = arr.length - 1;
+  while (lo <= hi) {
+    final mid = lo + (hi - lo) ~/ 2;
+    if (arr[mid] == target) return mid;
+    if (arr[mid] < target)  lo = mid + 1;
+    else                    hi = mid - 1;
+  }
+  return -1;
+}
+
+// Usage: binarySearch([1, 3, 5, 7, 9], 5); // 2`;
+
+    case 'Shell/Bash':
+      return `#!/usr/bin/env bash
+# Useful script: backup files older than N days
+# Usage: ./backup.sh /path/to/source /path/to/dest 7
+
+SOURCE="${1:?Source dir required}"
+DEST="${2:?Destination dir required}"
+DAYS="${3:-7}"
+
+mkdir -p "$DEST"
+
+echo "Backing up files older than $DAYS days from $SOURCE to $DEST..."
+
+find "$SOURCE" -type f -mtime +"$DAYS" | while IFS= read -r file; do
+  rel="${file#$SOURCE/}"
+  dest_file="$DEST/$rel"
+  mkdir -p "$(dirname "$dest_file")"
+  cp -p "$file" "$dest_file"
+  echo "  Copied: $rel"
+done
+
+echo "Done."`;
+
+    case 'SQL':
+      return `-- Useful SQL: top customers by total order value
+SELECT
+    c.customer_id,
+    c.name,
+    COUNT(o.order_id)       AS total_orders,
+    SUM(o.amount)           AS total_spent,
+    AVG(o.amount)           AS avg_order_value,
+    MAX(o.created_at)       AS last_order_date
+FROM customers c
+JOIN orders o ON o.customer_id = c.customer_id
+WHERE o.status = 'completed'
+  AND o.created_at >= DATE_SUB(CURRENT_DATE, INTERVAL 1 YEAR)
+GROUP BY c.customer_id, c.name
+HAVING total_spent > 500
+ORDER BY total_spent DESC
+LIMIT 20;`;
+
+    case 'Solidity':
+      return `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+/// @title SimpleToken — A minimal ERC-20-like token
+contract SimpleToken {
+    string  public name;
+    string  public symbol;
+    uint8   public decimals = 18;
+    uint256 public totalSupply;
+
+    mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => uint256)) public allowance;
+
+    event Transfer(address indexed from, address indexed to, uint256 value);
+    event Approval(address indexed owner, address indexed spender, uint256 value);
+
+    constructor(string memory _name, string memory _symbol, uint256 _supply) {
+        name = _name;
+        symbol = _symbol;
+        totalSupply = _supply * (10 ** decimals);
+        balanceOf[msg.sender] = totalSupply;
+        emit Transfer(address(0), msg.sender, totalSupply);
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        require(balanceOf[msg.sender] >= amount, "Insufficient balance");
+        balanceOf[msg.sender] -= amount;
+        balanceOf[to] += amount;
+        emit Transfer(msg.sender, to, amount);
+        return true;
+    }
+
+    function approve(address spender, uint256 amount) external returns (bool) {
+        allowance[msg.sender][spender] = amount;
+        emit Approval(msg.sender, spender, amount);
+        return true;
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        require(balanceOf[from] >= amount, "Insufficient balance");
+        require(allowance[from][msg.sender] >= amount, "Allowance exceeded");
+        allowance[from][msg.sender] -= amount;
+        balanceOf[from] -= amount;
+        balanceOf[to] += amount;
+        emit Transfer(from, to, amount);
+        return true;
+    }
+}`;
+
+    default:
+      return `// Sample snippet for ${lang}\n// Could not connect to AI. Showing a sample instead.`;
+  }
+}
+
+// ─────────────────────────────────────────
+//  Core helpers
+// ─────────────────────────────────────────
+function findFirstString(obj) {
+  if (!obj) return null;
+  if (typeof obj === 'string') return obj.length > 10 ? obj : null;
+  if (Array.isArray(obj)) {
+    for (const it of obj) { const s = findFirstString(it); if (s) return s; }
+  } else if (typeof obj === 'object') {
+    for (const k of Object.keys(obj)) { const s = findFirstString(obj[k]); if (s) return s; }
+  }
+  return null;
+}
+
+async function handleSearch() {
+  const promptText = (searchInput.value || '').trim();
+
+  if (!promptText) {
+    alert('Please enter a prompt.');
+    searchInput.focus();
+    return;
+  }
+  if (promptText.length < 3) {
+    alert('Please describe what you want in more detail!');
+    searchInput.focus();
+    return;
+  }
+
+  showLoading(true);
+  codeOutput.textContent = '';
+  resultSection.classList.remove('hidden');
+
+  // Dragon celebrate on generate
+  if (window._dragon) window._dragon.celebrate();
+
+  const prompt =
+    `You are an expert ${selectedLang} developer with 20 years of experience.
+Generate clean, production-ready, well-commented ${selectedLang} code for: ${promptText}
+
+Requirements:
+- Write ONLY the code, no explanations outside of inline comments
+- Use best practices and modern syntax for ${selectedLang}
+- Include helpful inline comments explaining key logic
+- Handle edge cases and errors properly
+- Make the code efficient and readable
+- If it's a function, include a usage example at the bottom as a comment
+
+Output ONLY the code block, nothing else.`;
+
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt })
+    });
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      console.warn('Backend error:', res.status, text);
+      codeOutput.textContent = `// Could not connect to AI. Showing a sample instead.\n\n${demoSnippet(selectedLang)}`;
+      highlightAndScroll();
+      return;
+    }
+
+    const json = await res.json();
+
+    if (json && json.error) {
+      console.warn('API error:', json.error);
+      codeOutput.textContent = `// Could not connect to AI. Showing a sample instead.\n\n${demoSnippet(selectedLang)}`;
+      highlightAndScroll();
+      return;
+    }
+
+    let raw = null;
+    try { raw = json.candidates?.[0]?.content?.parts?.[0]?.text; } catch (_) {}
+    if (!raw) raw = findFirstString(json) || '';
+
+    const cleaned = cleanBackticks(String(raw));
+    codeOutput.textContent = cleaned || `// Could not connect to AI. Showing a sample instead.\n\n${demoSnippet(selectedLang)}`;
+
+    highlightAndScroll();
+
+  } catch (err) {
+    console.error(err);
+    codeOutput.textContent = `// Could not connect to AI. Showing a sample instead.\n\n${demoSnippet(selectedLang)}`;
+    highlightAndScroll();
+  } finally {
+    showLoading(false);
+  }
+}
+
+function highlightAndScroll() {
+  const lang = prismMap[selectedLang] || 'none';
+  codeOutput.className = `language-${lang}`;
+  if (window.Prism && Prism.highlightAll) Prism.highlightAll();
+  codeOutput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ─────────────────────────────────────────
+//  Event listeners
+// ─────────────────────────────────────────
+copyBtn.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(codeOutput.textContent || '');
+    copyBtn.innerHTML = '<i class="fa fa-check"></i>';
+    setTimeout(() => { copyBtn.innerHTML = '<i class="fa fa-copy"></i>'; }, 1400);
+  } catch (_) { alert('Copy failed'); }
+});
+
+downloadBtn.addEventListener('click', () => {
+  const text = codeOutput.textContent || '';
+  const ext  = extMap[selectedLang] || selectedLang.toLowerCase().replace(/[^a-z0-9]/gi, '');
+  const blob = new Blob([text], { type: 'text/plain' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = `snippet.${ext}`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+});
+
+mindSharpenBtn.addEventListener('click', () => mindTip.classList.toggle('hidden'));
+
+applyTip.addEventListener('click', () => {
+  const cur = (searchInput.value || '').trim();
+  if (!cur) { alert('Enter a prompt first'); return; }
+  searchInput.value = `${cur} — include input validation, edge cases, and clear variable names`;
+  mindTip.classList.add('hidden');
+  searchInput.focus();
+});
+
+generateBtn.addEventListener('click', handleSearch);
+searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleSearch(); });
+
+// ─────────────────────────────────────────
+//  Init
+// ─────────────────────────────────────────
+initUI();
+
+window.addEventListener('DOMContentLoaded', () => {
+  window._dragon = new Dragon();
+});
+// If DOM already loaded (script is deferred)
+if (document.readyState !== 'loading') {
+  window._dragon = new Dragon();
+}

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Galaxy Code — AI Code Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  </head>
+  <body>
+
+    <!-- Ballpit canvas background — injected by ballpit.js -->
+    <canvas id="ballpit-canvas"></canvas>
+
+    <!-- Dragon character -->
+    <div id="dragon-container">
+      <div id="dragon-bubble" class="dragon-bubble hidden"></div>
+      <div id="dragon" class="dragon" title="Pet the dragon!">🐲</div>
+    </div>
+
+    <main class="panel mx-auto" role="main">
+      <header class="panel-header flex items-center gap-4">
+        <div class="logo">GALAXY</div>
+        <div>
+          <h1 class="text-xl font-semibold m-0">Galaxy Code</h1>
+          <p class="sub text-sm m-0">AI Code Generator — powered by Gemini</p>
+        </div>
+      </header>
+
+      <section class="search-area mt-6">
+        <input id="searchInput" class="search w-full" placeholder="Describe what you want (e.g. Python binary search)" autocomplete="off" />
+
+        <div class="lang-chips-wrap">
+          <div class="lang-chips" id="langChips" aria-label="Language selection"></div>
+        </div>
+
+        <div class="actions mt-4 flex items-center">
+          <button id="generateBtn" class="btn btn-glow mr-3">Generate <span class="pulse ml-2"></span></button>
+          <button id="mindSharpenBtn" class="btn btn-ghost">Mind Sharpener</button>
+        </div>
+      </section>
+
+      <section id="resultSection" class="result hidden mt-6">
+        <div class="result-head flex justify-between items-center mb-3">
+          <div class="left flex items-center gap-3">
+            <div id="outputLang" class="chip small">Language</div>
+            <div class="muted text-sm" id="resultMeta">Generated code</div>
+          </div>
+          <div class="right flex items-center gap-2">
+            <button id="copyBtn" class="icon small" title="Copy"><i class="fa fa-copy"></i></button>
+            <button id="downloadBtn" class="icon small" title="Download"><i class="fa fa-download"></i></button>
+          </div>
+        </div>
+
+        <div id="loadingShimmer" class="loading hidden mb-3">Generating…</div>
+        <div class="code-wrap"><pre><code id="codeOutput" class="language-none"></code></pre></div>
+      </section>
+
+      <aside id="mindTip" class="mind-tip hidden">
+        <div class="tip-inner">
+          <h4 class="text-lg m-0">Mind Sharpener</h4>
+          <p class="muted text-sm">Tip: Be explicit about inputs, outputs, edge cases and constraints for precise code.</p>
+          <button id="applyTip" class="btn btn-apply mt-3">Apply Tip</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Prism syntax highlighting — core -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <!-- Original languages -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-go.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-rust.min.js"></script>
+    <!-- C family (c must come before cpp) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-cpp.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+    <!-- Web -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+    <!-- Other languages -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-ruby.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-swift.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-kotlin.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-dart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-r.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-scala.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-haskell.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-lua.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-perl.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-solidity.min.js"></script>
+
+    <!-- Ballpit canvas animation -->
+    <script src="ballpit.js"></script>
+
+    <!-- Galaxy Code app logic -->
+    <script src="app.js" defer></script>
+  </body>
+</html>

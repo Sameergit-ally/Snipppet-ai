@@ -1,0 +1,19 @@
+{
+  "name": "galaxy-code",
+  "version": "1.0.0",
+  "description": "Galaxy Code — AI Code Generator with Gemini API and Ballpit canvas background",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["gemini", "ai", "code-generator", "ballpit"],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.3",
+    "express": "^4.18.2"
+  }
+}

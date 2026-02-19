@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AI Code Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/style.css">
+  </head>
+  <body class="bg-gray-50 text-gray-900">
+    <div id="app" class="min-h-screen flex">
+      <aside id="sidebar" class="w-64 bg-white border-r hidden md:block">
+        <div class="p-4 flex items-center justify-between border-b">
+          <h1 class="text-lg font-semibold">AI Code Assistant</h1>
+          <button id="toggle-theme" class="text-sm">Toggle</button>
+        </div>
+        <nav class="p-4 space-y-2">
+          <button data-action="explain" class="w-full text-left btn">Explain</button>
+          <button data-action="refactor" class="w-full text-left btn">Refactor</button>
+          <button data-action="optimize" class="w-full text-left btn">Optimize</button>
+          <button data-action="debug" class="w-full text-left btn">Debug</button>
+          <button data-action="comments" class="w-full text-left btn">Add comments</button>
+          <button data-action="tests" class="w-full text-left btn">Generate tests</button>
+          <button data-action="convert" class="w-full text-left btn">Convert language</button>
+          <button data-action="complexity" class="w-full text-left btn">Analyze complexity</button>
+          <button data-action="improve" class="w-full text-left btn">Suggest improvements</button>
+          <div class="pt-4 border-t">
+            <button id="agent-mode" class="w-full text-left btn">Autonomous Agent</button>
+          </div>
+        </nav>
+      </aside>
+      <main class="flex-1 p-6">
+        <div class="max-w-4xl mx-auto">
+          <div class="mb-4 flex gap-2">
+            <input id="prompt" placeholder="Enter a prompt or paste code" class="flex-1 p-3 border rounded" />
+            <select id="language" class="p-3 border rounded">
+              <option value="javascript">JavaScript</option>
+              <option value="python">Python</option>
+              <option value="typescript">TypeScript</option>
+              <option value="java">Java</option>
+              <option value="cpp">C++</option>
+              <option value="go">Go</option>
+            </select>
+            <button id="send" class="btn-primary">Run</button>
+            <button id="cancel" class="btn-muted">Cancel</button>
+          </div>
+
+          <div id="skeleton" class="space-y-2 hidden">
+            <div class="h-6 bg-gray-200 rounded animate-pulse"></div>
+            <div class="h-6 bg-gray-200 rounded animate-pulse"></div>
+          </div>
+
+          <div id="results" class="bg-white border rounded p-4 min-h-[200px]">
+            <pre id="output" class="whitespace-pre-wrap"></pre>
+          </div>
+
+          <div class="flex gap-2 mt-4">
+            <button id="copy" class="btn">Copy</button>
+            <button id="download" class="btn">Download</button>
+            <button id="history" class="btn">History</button>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="/app.js"></script>
+  </body>
+  </html>
