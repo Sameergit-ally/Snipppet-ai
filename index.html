@@ -1,107 +1,147 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Galaxy Code — AI Code Generator</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  </head>
-  <body>
 
-    <!-- Ballpit canvas background — injected by ballpit.js -->
-    <canvas id="ballpit-canvas"></canvas>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Snippet AI — AI Code Generator</title>
+  <meta name="description"
+    content="AI-powered code generator using Gemini. Describe what you need and get clean, production-ready code instantly." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
 
-    <!-- Dragon character -->
-    <div id="dragon-container">
-      <div id="dragon-bubble" class="dragon-bubble hidden"></div>
-      <div id="dragon" class="dragon" title="Pet the dragon!">🐲</div>
+<body>
+
+  <!-- Ballpit canvas background -->
+  <canvas id="ballpit-canvas"></canvas>
+
+  <!-- Dragon character -->
+  <div id="dragon-container">
+    <div id="dragon-bubble" class="dragon-bubble hidden"></div>
+    <div id="dragon-flip">
+      <div id="dragon" class="dragon" title="Pet the dragon!">
+        <img src="dragon.png" alt="Dragon" class="dragon-img" draggable="false" />
+        <div class="dragon-fire"></div>
+        <div class="dragon-shadow-circle"></div>
+      </div>
     </div>
+  </div>
 
-    <main class="panel mx-auto" role="main">
-      <header class="panel-header flex items-center gap-4">
-        <div class="logo">GALAXY</div>
-        <div>
-          <h1 class="text-xl font-semibold m-0">Galaxy Code</h1>
-          <p class="sub text-sm m-0">AI Code Generator — powered by Gemini</p>
+  <!-- ══════════════════ HERO SECTION ══════════════════ -->
+  <section class="hero" id="heroSection">
+    <h1 class="hero-title">Snippet AI</h1>
+    <p class="hero-subtitle">Describe what you want — get production-ready code instantly</p>
+
+    <!-- SEARCH BAR — centred -->
+    <div class="search-wrapper" id="searchWrapper">
+      <div class="search-box" id="searchBox">
+        <i class="fa fa-search search-icon"></i>
+        <input id="searchInput" class="search-input" placeholder="e.g. Python binary search, React auth hook, REST API…"
+          autocomplete="off" spellcheck="false" />
+        <button id="generateBtn" class="search-btn" aria-label="Generate code">
+          <i class="fa fa-bolt"></i>
+          <span>Generate</span>
+        </button>
+      </div>
+
+      <!-- Language chips -->
+      <div class="lang-chips-wrap" aria-label="Language filter">
+        <div class="lang-chips" id="langChips"></div>
+      </div>
+
+      <!-- Quick-action row -->
+      <div class="hero-actions">
+        <button id="mindSharpenBtn" class="action-pill">
+          <i class="fa fa-lightbulb"></i> Mind Sharpener
+        </button>
+        <span class="action-divider">·</span>
+        <button id="followBtn" class="action-pill" onclick="window.dragonToggleFollow?.()">
+          🐾 Follow Me
+        </button>
+        <span class="action-divider">·</span>
+        <span class="action-hint">Press <kbd>Enter</kbd> to generate</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ RESULT PANEL ══════════════════ -->
+  <section id="resultSection" class="result-panel hidden">
+    <div class="result-panel-inner">
+
+      <div class="result-head">
+        <div class="result-head-left">
+          <div id="outputLang" class="chip">Language</div>
+          <span class="muted text-sm" id="resultMeta">Generated code</span>
         </div>
-      </header>
-
-      <section class="search-area mt-6">
-        <input id="searchInput" class="search w-full" placeholder="Describe what you want (e.g. Python binary search)" autocomplete="off" />
-
-        <div class="lang-chips-wrap">
-          <div class="lang-chips" id="langChips" aria-label="Language selection"></div>
+        <div class="result-head-right">
+          <button id="copyBtn" class="icon-btn" title="Copy code">
+            <i class="fa fa-copy"></i> Copy
+          </button>
+          <button id="downloadBtn" class="icon-btn" title="Download">
+            <i class="fa fa-download"></i> Download
+          </button>
         </div>
+      </div>
 
-        <div class="actions mt-4 flex items-center">
-          <button id="generateBtn" class="btn btn-glow mr-3">Generate <span class="pulse ml-2"></span></button>
-          <button id="mindSharpenBtn" class="btn btn-ghost">Mind Sharpener</button>
-        </div>
-      </section>
+      <div id="loadingShimmer" class="loading hidden">
+        <i class="fa fa-circle-notch fa-spin"></i> Generating your code…
+      </div>
 
-      <section id="resultSection" class="result hidden mt-6">
-        <div class="result-head flex justify-between items-center mb-3">
-          <div class="left flex items-center gap-3">
-            <div id="outputLang" class="chip small">Language</div>
-            <div class="muted text-sm" id="resultMeta">Generated code</div>
-          </div>
-          <div class="right flex items-center gap-2">
-            <button id="copyBtn" class="icon small" title="Copy"><i class="fa fa-copy"></i></button>
-            <button id="downloadBtn" class="icon small" title="Download"><i class="fa fa-download"></i></button>
-          </div>
-        </div>
+      <div class="code-wrap">
+        <pre><code id="codeOutput" class="language-none"></code></pre>
+      </div>
+    </div>
+  </section>
 
-        <div id="loadingShimmer" class="loading hidden mb-3">Generating…</div>
-        <div class="code-wrap"><pre><code id="codeOutput" class="language-none"></code></pre></div>
-      </section>
+  <!-- Mind Sharpener tip -->
+  <aside id="mindTip" class="mind-tip hidden">
+    <div class="tip-inner">
+      <h4><i class="fa fa-lightbulb"></i> Mind Sharpener</h4>
+      <p class="muted">Be explicit about inputs, outputs, edge cases and constraints for precise, production-quality
+        code.</p>
+      <button id="applyTip" class="btn-apply">Apply Tip ✨</button>
+    </div>
+  </aside>
 
-      <aside id="mindTip" class="mind-tip hidden">
-        <div class="tip-inner">
-          <h4 class="text-lg m-0">Mind Sharpener</h4>
-          <p class="muted text-sm">Tip: Be explicit about inputs, outputs, edge cases and constraints for precise code.</p>
-          <button id="applyTip" class="btn btn-apply mt-3">Apply Tip</button>
-        </div>
-      </aside>
-    </main>
+  <!-- Prism syntax highlighting -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-go.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-rust.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-cpp.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-css.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-ruby.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-swift.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-kotlin.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-dart.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-r.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-scala.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-haskell.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-lua.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-perl.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-solidity.min.js"></script>
 
-    <!-- Prism syntax highlighting — core -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
-    <!-- Original languages -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-go.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-rust.min.js"></script>
-    <!-- C family (c must come before cpp) -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-cpp.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-csharp.min.js"></script>
-    <!-- Web -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-css.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-php.min.js"></script>
-    <!-- Other languages -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-ruby.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-swift.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-kotlin.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-dart.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-r.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-sql.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-scala.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-haskell.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-lua.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-perl.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-solidity.min.js"></script>
+  <!-- Ballpit animation -->
+  <script src="ballpit.js"></script>
 
-    <!-- Ballpit canvas animation -->
-    <script src="ballpit.js"></script>
+  <!-- App logic -->
+  <script src="app.js" defer></script>
+</body>
 
-    <!-- Galaxy Code app logic -->
-    <script src="app.js" defer></script>
-  </body>
 </html>

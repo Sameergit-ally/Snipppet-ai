@@ -5,236 +5,411 @@
 //  Language config
 // ─────────────────────────────────────────
 const langs = [
-  'Python','JavaScript','TypeScript','Java','Go',
-  'C++','C','C#','Rust','HTML','CSS',
-  'PHP','Ruby','Swift','Kotlin','Dart',
-  'R','MATLAB','Scala','Perl','Haskell',
-  'Lua','Shell/Bash','SQL','GraphQL','Solidity','Assembly'
+  'Python', 'JavaScript', 'TypeScript', 'Java', 'Go',
+  'C++', 'C', 'C#', 'Rust', 'HTML', 'CSS',
+  'PHP', 'Ruby', 'Swift', 'Kotlin', 'Dart',
+  'R', 'MATLAB', 'Scala', 'Perl', 'Haskell',
+  'Lua', 'Shell/Bash', 'SQL', 'GraphQL', 'Solidity', 'Assembly'
 ];
 
 const prismMap = {
-  Python:       'python',
-  JavaScript:   'javascript',
-  TypeScript:   'typescript',
-  Java:         'java',
-  Go:           'go',
-  'C++':        'cpp',
-  C:            'c',
-  'C#':         'csharp',
-  Rust:         'rust',
-  HTML:         'markup',
-  CSS:          'css',
-  PHP:          'php',
-  Ruby:         'ruby',
-  Swift:        'swift',
-  Kotlin:       'kotlin',
-  Dart:         'dart',
-  R:            'r',
-  MATLAB:       'matlab',
-  Scala:        'scala',
-  Perl:         'perl',
-  Haskell:      'haskell',
-  Lua:          'lua',
+  Python: 'python',
+  JavaScript: 'javascript',
+  TypeScript: 'typescript',
+  Java: 'java',
+  Go: 'go',
+  'C++': 'cpp',
+  C: 'c',
+  'C#': 'csharp',
+  Rust: 'rust',
+  HTML: 'markup',
+  CSS: 'css',
+  PHP: 'php',
+  Ruby: 'ruby',
+  Swift: 'swift',
+  Kotlin: 'kotlin',
+  Dart: 'dart',
+  R: 'r',
+  MATLAB: 'matlab',
+  Scala: 'scala',
+  Perl: 'perl',
+  Haskell: 'haskell',
+  Lua: 'lua',
   'Shell/Bash': 'bash',
-  SQL:          'sql',
-  GraphQL:      'graphql',
-  Solidity:     'solidity',
-  Assembly:     'none'
+  SQL: 'sql',
+  GraphQL: 'graphql',
+  Solidity: 'solidity',
+  Assembly: 'none'
 };
 
 // File extension map for downloads
 const extMap = {
-  Python:'py', JavaScript:'js', TypeScript:'ts', Java:'java',
-  Go:'go', 'C++':'cpp', C:'c', 'C#':'cs', Rust:'rs',
-  HTML:'html', CSS:'css', PHP:'php', Ruby:'rb', Swift:'swift',
-  Kotlin:'kt', Dart:'dart', R:'r', MATLAB:'m', Scala:'scala',
-  Perl:'pl', Haskell:'hs', Lua:'lua', 'Shell/Bash':'sh',
-  SQL:'sql', GraphQL:'graphql', Solidity:'sol', Assembly:'asm'
+  Python: 'py', JavaScript: 'js', TypeScript: 'ts', Java: 'java',
+  Go: 'go', 'C++': 'cpp', C: 'c', 'C#': 'cs', Rust: 'rs',
+  HTML: 'html', CSS: 'css', PHP: 'php', Ruby: 'rb', Swift: 'swift',
+  Kotlin: 'kt', Dart: 'dart', R: 'r', MATLAB: 'm', Scala: 'scala',
+  Perl: 'pl', Haskell: 'hs', Lua: 'lua', 'Shell/Bash': 'sh',
+  SQL: 'sql', GraphQL: 'graphql', Solidity: 'sol', Assembly: 'asm'
 };
 
 // ─────────────────────────────────────────
 //  DOM refs
 // ─────────────────────────────────────────
-const searchInput    = document.getElementById('searchInput');
-const generateBtn    = document.getElementById('generateBtn');
-const langChips      = document.getElementById('langChips');
-const resultSection  = document.getElementById('resultSection');
+const searchInput = document.getElementById('searchInput');
+const generateBtn = document.getElementById('generateBtn');
+const langChips = document.getElementById('langChips');
+const resultSection = document.getElementById('resultSection');
 const loadingShimmer = document.getElementById('loadingShimmer');
-const codeOutput     = document.getElementById('codeOutput');
-const outputLang     = document.getElementById('outputLang');
-const copyBtn        = document.getElementById('copyBtn');
-const downloadBtn    = document.getElementById('downloadBtn');
+const codeOutput = document.getElementById('codeOutput');
+const outputLang = document.getElementById('outputLang');
+const copyBtn = document.getElementById('copyBtn');
+const downloadBtn = document.getElementById('downloadBtn');
 const mindSharpenBtn = document.getElementById('mindSharpenBtn');
-const mindTip        = document.getElementById('mindTip');
-const applyTip       = document.getElementById('applyTip');
+const mindTip = document.getElementById('mindTip');
+const applyTip = document.getElementById('applyTip');
+const heroSection = document.getElementById('heroSection');
+const resultMeta = document.getElementById('resultMeta');
 
 let selectedLang = 'Python';
 
 // ─────────────────────────────────────────
-//  Dragon class
+//  Dragon Pet — full interactive class
 // ─────────────────────────────────────────
 class Dragon {
+  /* ── image assets for each state ── */
+  static IMGS = {
+    idle: 'dragon.png',
+    smile: 'dragon_smile.png',
+    excited: 'dragon_excited.png',
+    sleeping: 'dragon.png',
+    dragging: 'dragon.png',
+  };
+
   constructor() {
-    this.el      = document.getElementById('dragon');
-    this.bubble  = document.getElementById('dragon-bubble');
+    this.el = document.getElementById('dragon');
+    this.flipEl = document.getElementById('dragon-flip');
+    this.bubble = document.getElementById('dragon-bubble');
     this.container = document.getElementById('dragon-container');
-    this.x       = 120;
-    this.y       = window.innerHeight - 140;
-    this.targetX = this.x;
-    this.targetY = this.y;
-    this.size    = 64;
+    this.imgEl = this.el.querySelector('.dragon-img');
+
+    // Position & size
+    this.x = 120;
+    this.y = window.innerHeight - 200;
+    this.size = 140;
     this.facingLeft = false;
-    this.roamTimer  = null;
+
+    // State machine
+    this.state = 'idle';
+    this._stateTimer = null;
+
+    // Roaming + speak timers
+    this.roamTimer = null;
     this.speakTimer = null;
-    this.isPetting  = false;
+
+    // Flags
+    this.followMode = false;
+    this.isDragging = false;
+    this.isPetting = false;
     this.isCelebrating = false;
+    this._sleepTimer = null;
+    this._followHandler = null;
+    this._dragOffX = 0;
+    this._dragOffY = 0;
 
     this.messages = [
-      'Generating code! 🔥',
-      'I love Python! 🐍',
+      'Write more code! �',
       'Hello coder! 👋',
-      'Rawr means hello! 🐉',
-      'Write more code! 💻',
+      'Rawr means hi! 🐉',
       'You\'re awesome! ⭐',
-      'Debug mode: ON 🔍',
-      'Galaxy Code rocks! 🚀',
+      'Debug mode ON 🔍',
+      'Snippet AI rocks! 🚀',
       'Keep coding! 🎯',
-      'Almost there! ✨'
+      'Fire code incoming! 🔥',
+      'Need help? Ask me! ✨',
+      'Ctrl+Z is my bestie 😂',
+      'I love llama models 🦙',
+      'Groq go brrr ⚡',
     ];
 
     this._place();
-    this.el.addEventListener('click', () => this.onPet());
+    this._initDrag();
+    this._initFollow();
     this.roam();
     this._scheduleSpeak();
+    this._scheduleSleep();
   }
 
+  // ── Position helpers ──────────────────────────────────────────────
   _place() {
     this.container.style.left = this.x + 'px';
-    this.container.style.top  = this.y + 'px';
-  }
-
-  _getPanelRect() {
-    const panel = document.querySelector('.panel');
-    if (!panel) return null;
-    return panel.getBoundingClientRect();
+    this.container.style.top = this.y + 'px';
   }
 
   _clampToBounds(x, y) {
-    const margin = 20;
-    const maxX = window.innerWidth  - this.size - margin;
-    const maxY = window.innerHeight - this.size - margin;
+    const m = 10;
     return {
-      x: Math.max(margin, Math.min(x, maxX)),
-      y: Math.max(margin, Math.min(y, maxY))
+      x: Math.max(m, Math.min(x, window.innerWidth - this.size - m)),
+      y: Math.max(m, Math.min(y, window.innerHeight - this.size - m)),
     };
   }
 
   _overlapsPanel(x, y) {
-    const rect = this._getPanelRect();
-    if (!rect) return false;
-    const pad = 20;
-    return (
-      x + this.size > rect.left - pad &&
-      x < rect.right  + pad &&
-      y + this.size > rect.top  - pad &&
-      y < rect.bottom + pad
-    );
+    const panel = document.getElementById('heroSection') || document.querySelector('.hero');
+    if (!panel) return false;
+    const r = panel.getBoundingClientRect(), pad = 40;
+    return x + this.size > r.left - pad && x < r.right + pad &&
+      y + this.size > r.top - pad && y < r.bottom + pad;
   }
 
   _randomTarget() {
-    const attempts = 20;
-    for (let i = 0; i < attempts; i++) {
-      const x = Math.random() * (window.innerWidth  - this.size - 40) + 20;
+    for (let i = 0; i < 30; i++) {
+      const x = Math.random() * (window.innerWidth - this.size - 40) + 20;
       const y = Math.random() * (window.innerHeight - this.size - 40) + 20;
       if (!this._overlapsPanel(x, y)) return this._clampToBounds(x, y);
     }
-    // Fallback: pick a corner area
     const corners = [
       { x: 40, y: 40 },
-      { x: window.innerWidth - 120, y: 40 },
-      { x: 40, y: window.innerHeight - 120 },
-      { x: window.innerWidth - 120, y: window.innerHeight - 120 }
+      { x: window.innerWidth - 180, y: 40 },
+      { x: 40, y: window.innerHeight - 200 },
+      { x: window.innerWidth - 180, y: window.innerHeight - 200 },
     ];
     return corners[Math.floor(Math.random() * corners.length)];
   }
 
+  // ── State machine ─────────────────────────────────────────────────
+  setState(newState, duration = 2500) {
+    const states = ['idle', 'smile', 'excited', 'sleeping', 'dragging'];
+    states.forEach(s => this.el.classList.remove(`dragon-state-${s}`));
+    this.el.classList.add(`dragon-state-${newState}`);
+    this.state = newState;
+
+    /* swap sprite */
+    if (this.imgEl) {
+      const src = Dragon.IMGS[newState] || Dragon.IMGS.idle;
+      this.imgEl.src = src;
+    }
+
+    /* auto-revert to idle */
+    clearTimeout(this._stateTimer);
+    if (newState !== 'idle' && newState !== 'sleeping' && newState !== 'dragging') {
+      this._stateTimer = setTimeout(() => this.setState('idle'), duration);
+    }
+
+    /* reset sleep timer on any activity */
+    this._scheduleSleep();
+  }
+
+  // ── Roaming ───────────────────────────────────────────────────────
   roam() {
+    if (this.followMode || this.isDragging) return;
+
     const target = this._randomTarget();
     const dx = target.x - this.x;
 
-    this.targetX = target.x;
-    this.targetY = target.y;
+    this.x = target.x;
+    this.y = target.y;
 
-    // Flip sprite based on horizontal direction
+    /* face direction of travel */
     this.facingLeft = dx < 0;
-    this.el.style.transform = this.facingLeft ? 'scaleX(-1)' : 'scaleX(1)';
+    this.flipEl.style.transform = this.facingLeft ? 'scaleX(-1)' : 'scaleX(1)';
 
-    this.container.style.left = this.targetX + 'px';
-    this.container.style.top  = this.targetY + 'px';
-    this.x = this.targetX;
-    this.y = this.targetY;
+    this.container.style.left = this.x + 'px';
+    this.container.style.top = this.y + 'px';
 
-    const delay = 3000 + Math.random() * 2500;
+    this._spawnTrail();
+
+    const delay = 3500 + Math.random() * 3500;
     this.roamTimer = setTimeout(() => this.roam(), delay);
   }
 
+  // ── Speech bubble ─────────────────────────────────────────────────
   speak(msg) {
     const text = msg || this.messages[Math.floor(Math.random() * this.messages.length)];
     this.bubble.textContent = text;
     this.bubble.classList.remove('hidden');
+    void this.bubble.offsetWidth;                     // force reflow
     this.bubble.classList.add('visible');
     clearTimeout(this._bubbleHide);
     this._bubbleHide = setTimeout(() => {
       this.bubble.classList.remove('visible');
-      setTimeout(() => this.bubble.classList.add('hidden'), 300);
-    }, 2000);
+      setTimeout(() => this.bubble.classList.add('hidden'), 320);
+    }, 2400);
   }
 
   _scheduleSpeak() {
-    const delay = 8000 + Math.random() * 4000;
     this.speakTimer = setTimeout(() => {
-      this.speak();
+      if (this.state === 'idle') this.speak();
       this._scheduleSpeak();
-    }, delay);
+    }, 7000 + Math.random() * 5000);
   }
 
+  // ── Auto-sleep after 35 s of idling ──────────────────────────────
+  _scheduleSleep() {
+    clearTimeout(this._sleepTimer);
+    this._sleepTimer = setTimeout(() => {
+      if (this.state === 'idle' && !this.isDragging && !this.followMode) {
+        this.el.classList.add('dragon-state-sleeping');
+        this.state = 'sleeping';
+        if (this.imgEl) this.imgEl.src = Dragon.IMGS.sleeping;
+        this.speak('Zzz… 💤');
+      }
+    }, 35000);
+  }
+
+  // ── Reactions ─────────────────────────────────────────────────────
   celebrate() {
     if (this.isCelebrating) return;
     this.isCelebrating = true;
+    this.setState('excited', 1800);
     this.el.classList.add('dragon-celebrate');
     this.speak('Code generated! 🎉');
+    this._burstParticles(['🎉', '⭐', '✨', '🔥', '💫'], 10);
     setTimeout(() => {
       this.el.classList.remove('dragon-celebrate');
       this.isCelebrating = false;
-    }, 1000);
+    }, 1100);
   }
 
   onPet() {
+    /* wake from sleep first */
+    if (this.state === 'sleeping') {
+      this.setState('idle');
+      this.speak('Yawn~ Good morning! ☀️');
+      return;
+    }
     if (this.isPetting) return;
     this.isPetting = true;
+
+    this.setState('smile', 2000);
     this.el.classList.add('dragon-wiggle');
-    this.speak('Purr~~ 💜');
+
+    const msgs = ['Purr~~ 💜', 'Hehe thanks! 💜', 'You found my weak spot! 🥰', 'Belly rub! 😍'];
+    this.speak(msgs[Math.floor(Math.random() * msgs.length)]);
     this._spawnHearts();
+
     setTimeout(() => {
       this.el.classList.remove('dragon-wiggle');
       this.isPetting = false;
-    }, 600);
+    }, 750);
   }
 
-  _spawnHearts() {
-    const count = 6;
+  // ── Drag ──────────────────────────────────────────────────────────
+  _initDrag() {
+    /* Mouse */
+    this.el.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      this._dragStart(e.clientX, e.clientY);
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', e => this._dragMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', () => this._dragEnd());
+
+    /* Touch */
+    this.el.addEventListener('touchstart', e => {
+      const t = e.touches[0];
+      this._dragStart(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', e => {
+      if (!this.isDragging) return;
+      e.preventDefault();
+      const t = e.touches[0];
+      this._dragMove(t.clientX, t.clientY);
+    }, { passive: false });
+    window.addEventListener('touchend', () => this._dragEnd());
+  }
+
+  _dragStart(cx, cy) {
+    if (this.followMode) return;
+    this.isDragging = true;
+    this._dragOffX = cx - this.x;
+    this._dragOffY = cy - this.y;
+    clearTimeout(this.roamTimer);
+    this.container.style.transition = 'none';           // instant move during drag
+    this.setState('dragging');
+    this.el.classList.add('dragon-dragging');
+    this.speak('Wheeeee! 🌀');
+  }
+
+  _dragMove(cx, cy) {
+    if (!this.isDragging) return;
+    const clamped = this._clampToBounds(cx - this._dragOffX, cy - this._dragOffY);
+    this.x = clamped.x;
+    this.y = clamped.y;
+    this.container.style.left = this.x + 'px';
+    this.container.style.top = this.y + 'px';
+  }
+
+  _dragEnd() {
+    if (!this.isDragging) return;
+    this.isDragging = false;
+    this.container.style.transition = '';               // restore smooth transition
+    this.el.classList.remove('dragon-dragging');
+    this.setState('smile', 1500);
+    this.speak('Landed! 🛬');
+    setTimeout(() => this.roam(), 2200);
+  }
+
+  // ── Cursor follow toggle ──────────────────────────────────────────
+  _initFollow() {
+    /* exposed as window.dragonToggleFollow() for the UI button */
+    window.dragonToggleFollow = () => this.toggleFollow();
+  }
+
+  toggleFollow() {
+    this.followMode = !this.followMode;
+
+    if (this.followMode) {
+      clearTimeout(this.roamTimer);
+      this._followHandler = e => {
+        const clamped = this._clampToBounds(
+          e.clientX - this.size / 2,
+          e.clientY - this.size / 2
+        );
+        this.x = clamped.x;
+        this.y = clamped.y;
+        /* face direction */
+        const dx = e.clientX - (this.x + this.size / 2);
+        this.facingLeft = dx < 0;
+        this.flipEl.style.transform = this.facingLeft ? 'scaleX(-1)' : 'scaleX(1)';
+        this.container.style.left = this.x + 'px';
+        this.container.style.top = this.y + 'px';
+      };
+      window.addEventListener('mousemove', this._followHandler);
+      this.speak('Following you! 🐾');
+    } else {
+      window.removeEventListener('mousemove', this._followHandler);
+      this._followHandler = null;
+      this.speak('Free at last! 🌈');
+      setTimeout(() => this.roam(), 1000);
+    }
+
+    /* update button label if it exists */
+    const btn = document.getElementById('followBtn');
+    if (btn) btn.textContent = this.followMode ? '� Stop Follow' : '� Follow Me';
+  }
+
+  // ── Particles ─────────────────────────────────────────────────────
+  _burstParticles(emojis, count) {
     for (let i = 0; i < count; i++) {
       setTimeout(() => {
-        const heart = document.createElement('div');
-        heart.className = 'heart-particle';
-        heart.textContent = ['❤️','💜','💙','💚','💛'][Math.floor(Math.random() * 5)];
-        const ox = (Math.random() - 0.5) * 50;
-        heart.style.left = (this.x + this.size / 2 + ox) + 'px';
-        heart.style.top  = (this.y - 10) + 'px';
-        document.body.appendChild(heart);
-        setTimeout(() => heart.remove(), 1200);
-      }, i * 80);
+        const p = document.createElement('div');
+        p.className = 'heart-particle';
+        p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        p.style.fontSize = (16 + Math.random() * 14) + 'px';
+        const ox = (Math.random() - 0.5) * 100;
+        const oy = (Math.random() - 0.5) * 40;
+        p.style.left = (this.x + this.size / 2 + ox) + 'px';
+        p.style.top = (this.y + oy) + 'px';
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 1400);
+      }, i * 60);
     }
+  }
+
+  _spawnHearts() { this._burstParticles(['❤️', '💜', '💙', '💚', '💛', '🧡', '🩷'], 8); }
+
+  _spawnTrail() {
+    this._burstParticles(['🔥', '✨', '💫'], 3);
   }
 }
 
@@ -612,16 +787,16 @@ int binarySearch(List<int> arr, int target) {
 # Useful script: backup files older than N days
 # Usage: ./backup.sh /path/to/source /path/to/dest 7
 
-SOURCE="${1:?Source dir required}"
-DEST="${2:?Destination dir required}"
-DAYS="${3:-7}"
+SOURCE="\${1:?Source dir required}"
+DEST="\${2:?Destination dir required}"
+DAYS="\${3:-7}"
 
 mkdir -p "$DEST"
 
 echo "Backing up files older than $DAYS days from $SOURCE to $DEST..."
 
 find "$SOURCE" -type f -mtime +"$DAYS" | while IFS= read -r file; do
-  rel="${file#$SOURCE/}"
+  rel="\${file#$SOURCE/}"
   dest_file="$DEST/$rel"
   mkdir -p "$(dirname "$dest_file")"
   cp -p "$file" "$dest_file"
@@ -735,6 +910,12 @@ async function handleSearch() {
   codeOutput.textContent = '';
   resultSection.classList.remove('hidden');
 
+  // Collapse hero to top and scroll result into view
+  heroSection.style.minHeight = '0';
+  heroSection.style.paddingBottom = '40px';
+  heroSection.style.paddingTop = '60px';
+  setTimeout(() => resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
+
   // Dragon celebrate on generate
   if (window._dragon) window._dragon.celebrate();
 
@@ -777,11 +958,17 @@ Output ONLY the code block, nothing else.`;
     }
 
     let raw = null;
-    try { raw = json.candidates?.[0]?.content?.parts?.[0]?.text; } catch (_) {}
+    // Groq uses OpenAI format: choices[0].message.content
+    try { raw = json.choices?.[0]?.message?.content; } catch (_) { }
+    // Fallback: traverse JSON for any string (handles unexpected formats)
     if (!raw) raw = findFirstString(json) || '';
 
     const cleaned = cleanBackticks(String(raw));
     codeOutput.textContent = cleaned || `// Could not connect to AI. Showing a sample instead.\n\n${demoSnippet(selectedLang)}`;
+
+    // Update meta text with line count
+    const lines = (cleaned || '').split('\n').length;
+    if (resultMeta) resultMeta.textContent = `${lines} lines · ready to use`;
 
     highlightAndScroll();
 
@@ -798,7 +985,7 @@ function highlightAndScroll() {
   const lang = prismMap[selectedLang] || 'none';
   codeOutput.className = `language-${lang}`;
   if (window.Prism && Prism.highlightAll) Prism.highlightAll();
-  codeOutput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 // ─────────────────────────────────────────
@@ -814,10 +1001,10 @@ copyBtn.addEventListener('click', async () => {
 
 downloadBtn.addEventListener('click', () => {
   const text = codeOutput.textContent || '';
-  const ext  = extMap[selectedLang] || selectedLang.toLowerCase().replace(/[^a-z0-9]/gi, '');
+  const ext = extMap[selectedLang] || selectedLang.toLowerCase().replace(/[^a-z0-9]/gi, '');
   const blob = new Blob([text], { type: 'text/plain' });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
   a.href = url; a.download = `snippet.${ext}`;
   document.body.appendChild(a); a.click(); a.remove();
   URL.revokeObjectURL(url);
@@ -841,10 +1028,8 @@ searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleSear
 // ─────────────────────────────────────────
 initUI();
 
-window.addEventListener('DOMContentLoaded', () => {
-  window._dragon = new Dragon();
-});
-// If DOM already loaded (script is deferred)
-if (document.readyState !== 'loading') {
+// Script is deferred, so DOM is always ready here.
+// Guard ensures only one Dragon is ever created.
+if (!window._dragon) {
   window._dragon = new Dragon();
 }
